@@ -2,13 +2,40 @@
 
 ## Run locally with Docker Compose
 
-Install Git and Docker with Compose v2. Clone the repository and start the app from its root.
+### Install Git, Docker, and Compose
+
+On Ubuntu 22.04 or 24.04, install Docker Engine and Compose v2 from Ubuntu's packages. If Docker and Compose are already installed, start with the version check.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git docker.io docker-compose-v2
+docker compose version
+sudo docker info
+```
+
+If APT cannot find `docker-compose-v2`, enable Ubuntu's Universe repository and retry the install.
+
+```bash
+sudo apt-get install -y software-properties-common
+sudo add-apt-repository -y universe
+sudo apt-get update
+sudo apt-get install -y git docker.io docker-compose-v2
+docker compose version
+```
+
+The package is called `docker-compose-plugin` when using Docker's own APT repository. For macOS and Windows, install [Docker Desktop](https://docs.docker.com/desktop/), which includes Compose, and run `docker compose version` in the terminal you plan to use. See the [Docker Compose installation guide](https://docs.docker.com/compose/install/) for other setups.
+
+### Start the app
+
+Clone the repository and start the app from its root.
 
 ```bash
 git clone https://github.com/Kunle-xy/Gravel_Road_Monitoring_WebAPP.git
 cd Gravel_Road_Monitoring_WebAPP
 docker compose up --build -d --wait --scale analysis-worker=0
 ```
+
+On Ubuntu, if Docker reports a permission error for the daemon socket, run the Compose commands with `sudo`.
 
 Open [http://localhost:3000](http://localhost:3000), register with any valid email address, and sign in. This starts the dashboard, uploads, and map tile generation. Compose stores accounts and files on your computer in named volumes. Ordinary `docker compose down` and rebuilds preserve those volumes.
 
