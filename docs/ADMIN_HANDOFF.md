@@ -12,12 +12,12 @@ docker compose up --build -d --wait --scale analysis-worker=0
 
 Open [http://localhost:3000](http://localhost:3000), register with any valid email address, and sign in. This starts the dashboard, uploads, and map tile generation. Compose stores accounts and files on your computer in named volumes. Ordinary `docker compose down` and rebuilds preserve those volumes.
 
-To enable analysis, download the two model weights from the team's private S3 bucket. Ask the project maintainer for the exact S3 URLs, read access, and expected SHA-256 checksums.
+To enable analysis, download the two model weights from the private S3 bucket [`dust-models` in US East (Ohio)](https://us-east-2.console.aws.amazon.com/s3/buckets/dust-models?region=us-east-2&tab=objects). Ask the project maintainer for the object keys, read access, and expected SHA-256 checksums.
 
 | Model | AWS S3 location template | Local path |
 | --- | --- | --- |
-| YOLO detector | `s3://MODEL_BUCKET/MODEL_FOLDER/DETECTOR_FILENAME` | `FastAPI/yolo26l.pt` |
-| Dust classifier | `s3://MODEL_BUCKET/MODEL_FOLDER/CLASSIFIER_FILENAME` | `FastAPI/app/workers/dust/best_model_final.pt` |
+| YOLO detector | `s3://dust-models/MODEL_FOLDER/DETECTOR_FILENAME` | `FastAPI/yolo26l.pt` |
+| Dust classifier | `s3://dust-models/MODEL_FOLDER/CLASSIFIER_FILENAME` | `FastAPI/app/workers/dust/best_model_final.pt` |
 
 After placing the files at those paths, run `docker compose up -d --wait --scale analysis-worker=1`. See the [local Compose guide](local-compose.md) for model path overrides and troubleshooting.
 
@@ -235,12 +235,12 @@ uv pip install 'numpy>=2.4.3' setuptools wheel
 uv sync --locked --no-build-isolation-package gdal
 ```
 
-Ask the GravelRoad team for the private S3 bucket name, the folder and filenames for both models, and read access. From `FastAPI/`, use the AWS CLI and replace `MODEL_BUCKET`, `MODEL_FOLDER`, `DETECTOR_FILENAME`, and `CLASSIFIER_FILENAME` with the details the team provides. If the files are at the bucket root, remove `MODEL_FOLDER/` from both URLs.
+Open [`dust-models` in US East (Ohio)](https://us-east-2.console.aws.amazon.com/s3/buckets/dust-models?region=us-east-2&tab=objects) and ask the GravelRoad team for read access and the object keys for both models. From `FastAPI/`, use the AWS CLI and replace `MODEL_FOLDER`, `DETECTOR_FILENAME`, and `CLASSIFIER_FILENAME` with the details the team provides. If the files are at the bucket root, remove `MODEL_FOLDER/` from both URLs.
 
 ```bash
 model_dir=$(mktemp -d)
-aws s3 cp "s3://MODEL_BUCKET/MODEL_FOLDER/DETECTOR_FILENAME" "$model_dir/yolo26l.pt"
-aws s3 cp "s3://MODEL_BUCKET/MODEL_FOLDER/CLASSIFIER_FILENAME" "$model_dir/best_model_final.pt"
+aws s3 cp --region us-east-2 "s3://dust-models/MODEL_FOLDER/DETECTOR_FILENAME" "$model_dir/yolo26l.pt"
+aws s3 cp --region us-east-2 "s3://dust-models/MODEL_FOLDER/CLASSIFIER_FILENAME" "$model_dir/best_model_final.pt"
 sha256sum "$model_dir/yolo26l.pt" "$model_dir/best_model_final.pt"
 ```
 
