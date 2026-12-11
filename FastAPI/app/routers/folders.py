@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 import uuid
-import boto3
 from botocore.exceptions import ClientError
 import logging
 
@@ -11,11 +10,12 @@ from app.models import User, Folder, TiffFile, VideoFile
 from app.schemas import FolderCreate, FolderUpdate, FolderResponse, FolderWithFilesResponse, TiffFileResponse, VideoFileResponse
 from app.auth import get_current_user
 from app.config import settings
+from app.storage import s3_client as create_s3_client
 
 logger = logging.getLogger(__name__)
 
 # Initialize S3 client
-s3_client = boto3.client('s3', region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 router = APIRouter(
     prefix="/folders",

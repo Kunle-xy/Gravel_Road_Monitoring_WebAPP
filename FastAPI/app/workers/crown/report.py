@@ -16,6 +16,10 @@ from typing import Dict, Any
 
 from app.workers.crown.plots import create_profile_plot, create_summary_figure, create_neighbor_summary_figure
 
+from plotly.offline import get_plotlyjs
+
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
@@ -133,7 +137,7 @@ def generate_html_report(results: Dict[str, Any], job_id: str) -> str:
     summary_fig.update_layout(autosize=True, width=None)
     summary_html = summary_fig.to_html(
         full_html=False,
-        include_plotlyjs='cdn',
+        include_plotlyjs=False if settings.INLINE_REPORT_ASSETS else "cdn",
         config={'responsive': True},
         default_width='100%',
     )
@@ -183,13 +187,17 @@ def generate_html_report(results: Dict[str, Any], job_id: str) -> str:
     n_cells = 2 + len(image_blocks)  # table + matrix + N images
     grid_cols = " ".join(["minmax(240px, 1fr)"] * n_cells)
 
+    plotly_script = (
+        f"<script>{get_plotlyjs()}</script>" if settings.INLINE_REPORT_ASSETS
+        else '<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>'
+    )
     html = f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8">
         <title>Crown Distress Report - Job {job_id[:8]}</title>
-        <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+        {plotly_script}
         <style>
             body {{ font-family: Arial, sans-serif; margin: 20px; background: #fafafa; color: #222; }}
             h1 {{ color: #333; margin-bottom: 4px; }}

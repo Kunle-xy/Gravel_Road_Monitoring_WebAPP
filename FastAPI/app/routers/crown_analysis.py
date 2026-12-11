@@ -9,6 +9,7 @@ from app.schemas import CrownAnalysisCreate, CrownAnalysisResponse, CrownAnalysi
 from app.auth import get_current_active_user
 from app.workers.crown import analyze_crown_task
 from app.config import settings
+from app.storage import s3_client as create_s3_client
 
 router = APIRouter(prefix="/crown", tags=["Crown Analysis"])
 
@@ -153,8 +154,8 @@ async def delete_crown_analysis(
     ).first()
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crown analysis job not found")
-    import boto3, logging
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    import logging
+    s3 = create_s3_client()
     for key in [job.html_report_s3_key, job.features_geojson_s3_key]:
         if key:
             try:

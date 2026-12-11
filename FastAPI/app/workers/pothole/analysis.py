@@ -7,6 +7,8 @@ import numpy as np
 import logging
 from scipy.spatial import ConvexHull
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 # Severity matrix: severity[depth_idx][width_idx]
@@ -135,7 +137,7 @@ def generate_pothole_html(elevation_data: np.ndarray, results: dict, job_id: str
         margin=dict(l=0, r=0, t=0, b=0),
     )
 
-    plot_html = pio.to_html(fig, full_html=False, include_plotlyjs="cdn")
+    plot_html = pio.to_html(fig, full_html=False, include_plotlyjs=True if settings.INLINE_REPORT_ASSETS else "cdn")
 
     sev = results["severity"]
     sev_color = {"Low": "#22c55e", "Medium": "#f97316", "High": "#ef4444", "None": "#94a3b8"}[sev]

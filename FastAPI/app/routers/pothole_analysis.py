@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user
 from app.config import settings
+from app.storage import s3_client as create_s3_client
 from app.models import User, TiffFile, PotholeAnalysisJob
 from app.schemas import PotholeAnalysisCreate, PotholeAnalysisResponse, PotholeAnalysisStatusResponse
 
@@ -99,8 +100,8 @@ def delete_pothole_job(
     ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    import boto3
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+
+    s3 = create_s3_client()
     for key in [job.html_report_s3_key]:
         if key:
             try:

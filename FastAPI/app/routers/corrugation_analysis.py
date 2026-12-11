@@ -14,6 +14,7 @@ from app.schemas import CorrugationAnalysisCreate, CorrugationAnalysisResponse, 
 from app.auth import get_current_active_user
 from app.workers.corrugation import analyze_corrugation_task
 from app.config import settings
+from app.storage import s3_client as create_s3_client
 
 router = APIRouter(prefix="/corrugation", tags=["Corrugation Analysis"])
 logger = logging.getLogger(__name__)
@@ -157,8 +158,8 @@ async def delete_job(job_id: uuid.UUID, current_user: User = Depends(get_current
     ).first()
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
-    import boto3, logging
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    import logging
+    s3 = create_s3_client()
     for key in [job.html_report_s3_key, job.features_geojson_s3_key]:
         if key:
             try:

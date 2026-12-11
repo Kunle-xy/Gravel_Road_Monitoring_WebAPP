@@ -739,7 +739,7 @@ export default function Map() {
         }}
       >
         {/* Base layer - map or satellite */}
-        {showSatellite ? (
+        {process.env.NEXT_PUBLIC_OFFLINE_BASEMAP !== "1" && (showSatellite ? (
           <TileLayer
             attribution='&copy; <a href="https://www.esri.com">Esri</a>'
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -755,7 +755,7 @@ export default function Map() {
             maxNativeZoom={19}
             minZoom={1}
           />
-        )}
+        ))}
 
         <Marker position={center}>
           <Popup>Gravel Road Iowa, map is ready</Popup>
@@ -764,7 +764,9 @@ export default function Map() {
         <MapInstanceRegistration />
         <MapInteractions mode={mode} />
         <PanToggleControl mode={mode} setMode={setMode} />
-        <LabelsToggleControl showLabels={showSatellite} setShowLabels={setShowSatellite} />
+        {process.env.NEXT_PUBLIC_OFFLINE_BASEMAP !== "1" && (
+          <LabelsToggleControl showLabels={showSatellite} setShowLabels={setShowSatellite} />
+        )}
         <DrawPolygonControl mode={mode} setMode={setMode} />
         <ClearPolygonsControl onClear={handleClearPolygons} />
         <PolygonDrawing mode={mode} onPolygonComplete={handlePolygonComplete} />

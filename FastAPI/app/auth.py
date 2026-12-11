@@ -14,11 +14,12 @@ from app.schemas import TokenData
 
 def is_email_approved(db: Session, email: str) -> bool:
     """
-    True if `email` is in the allowlist — either matched exactly in
-    `approved_emails`, or whose domain is in `approved_domains`.
+    Check the email and domain allowlists when approval is required.
     """
     if not email:
         return False
+    if not settings.REQUIRE_APPROVED_EMAIL:
+        return True
     normalized = email.strip().lower()
     if db.query(ApprovedEmail).filter(ApprovedEmail.email == normalized).first():
         return True

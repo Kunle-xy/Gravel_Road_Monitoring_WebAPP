@@ -4,10 +4,10 @@ generate 3D plot, upload HTML report to S3.
 """
 
 import logging
-import boto3
 
 from app.celery_app import celery_app
 from app.config import settings
+from app.storage import s3_client as create_s3_client, presign
 from app.database import SessionLocal
 from app.models import PotholeAnalysisJob, TiffFile
 from app.workers.rut.geo import extract_polygon_extent
@@ -62,7 +62,7 @@ def analyze_pothole_task(self, job_id: str):
         html = generate_pothole_html(elevation_data, results, job_id)
 
         # Upload to S3
-        s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+        s3 = create_s3_client()
         html_key = f"pothole-results/{job_id}/report.html"
         s3.put_object(
             Bucket=settings.S3_BUCKET_NAME,
@@ -71,7 +71,8 @@ def analyze_pothole_task(self, job_id: str):
             ContentType="text/html",
         )
 
-        html_url = s3.generate_presigned_url(
+        html_url = presign(
+            s3,
             "get_object",
             Params={"Bucket": settings.S3_BUCKET_NAME, "Key": html_key},
             ExpiresIn=604800,

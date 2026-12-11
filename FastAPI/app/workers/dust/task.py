@@ -9,10 +9,8 @@ import tempfile
 import os
 import logging
 
-import boto3
-
 from app.celery_app import celery_app
-from app.config import settings
+from app.storage import s3_client as create_s3_client
 from app.database import SessionLocal
 from app.models import DustAnalysisJob, VideoFile
 
@@ -55,7 +53,7 @@ def analyze_dust_task(self, job_id: str):
         job.progress = 0
         db.commit()
 
-        s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+        s3 = create_s3_client()
         tmp_dir = tempfile.mkdtemp(prefix=f"dust_{job_id}_")
         video_path = os.path.join(tmp_dir, "input.mp4")
 

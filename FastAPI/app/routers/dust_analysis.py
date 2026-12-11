@@ -11,7 +11,6 @@ import time
 from io import BytesIO
 from typing import Generator
 
-import boto3
 import cv2 as cv
 import numpy as np
 
@@ -22,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user
 from app.config import settings
+from app.storage import s3_client as create_s3_client, presign
 from app.models import User, VideoFile, DustAnalysisJob
 from app.schemas import (
     VideoPresignRequest, VideoPresignResponse, VideoFileResponse,
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/dust", tags=["Dust Analysis"])
 
-s3_client = boto3.client("s3", region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 
 # --- Video List / Upload ---
@@ -79,7 +79,8 @@ def presign_video_upload(
     unique_id = uuid.uuid4().hex[:8]
     s3_key = f"videos/{current_user.id}/{unique_id}/{body.filename}"
 
-    presigned_url = s3_client.generate_presigned_url(
+    presigned_url = presign(
+        s3_client,
         "put_object",
         Params={"Bucket": settings.S3_BUCKET_RAW, "Key": s3_key, "ContentType": body.content_type},
         ExpiresIn=3600,

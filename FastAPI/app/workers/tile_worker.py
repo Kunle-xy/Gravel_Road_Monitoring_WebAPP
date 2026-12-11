@@ -13,7 +13,6 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-import boto3
 import rasterio
 from rasterio.warp import transform_bounds
 from celery import Task
@@ -22,6 +21,7 @@ from app.celery_app import celery_app
 from app.database import SessionLocal
 from app.models import TiffFile
 from app.config import settings
+from app.storage import s3_client as create_s3_client, asset_url
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class DatabaseTask(Task):
 
 
 # Initialize S3 client
-s3_client = boto3.client('s3', region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 
 def _s3_download(bucket: str, key: str, dst: str) -> dict:
@@ -579,7 +579,7 @@ def generate_tiles_task(self, file_id: str, s3_bucket: str, s3_key: str, min_zoo
             logger.info(f"Uploaded {tile_count} tiles")
 
             # Build CloudFront tile URL template
-            tile_url_template = f"https://{settings.AWS_CLOUDFRONT_DOMAIN}/{tiles_prefix}/{{z}}/{{x}}/{{y}}.png"
+            tile_url_template = asset_url(f"{tiles_prefix}/{{z}}/{{x}}/{{y}}.png")
 
             # Update database with completion
             db_file.cog_s3_key = cog_s3_key

@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import Optional, List
-import boto3
 from botocore.exceptions import ClientError
 import httpx
 
@@ -10,11 +9,11 @@ from app.database import get_db
 from app.models import User, TiffFile
 from app.schemas import TiffFileResponse, TiffFileListResponse
 from app.auth import get_current_active_user
-from app.config import settings
+from app.storage import s3_client as create_s3_client, presign
 
 router = APIRouter(prefix="/files", tags=["Files"])
 
-s3_client = boto3.client('s3', region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 def check_s3_file_exists(bucket: str, key: str) -> bool:
     """Check if file exists in S3"""
@@ -144,7 +143,8 @@ async def get_file_download_url(
 
     try:
         # Generate presigned URL valid for 1 hour
-        presigned_url = s3_client.generate_presigned_url(
+        presigned_url = presign(
+            s3_client,
             'get_object',
             Params={
                 'Bucket': file.s3_bucket,

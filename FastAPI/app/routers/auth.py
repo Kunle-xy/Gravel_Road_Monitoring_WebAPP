@@ -15,6 +15,7 @@ from app.auth import (
     is_email_approved,
 )
 from app.config import settings
+from app.storage import s3_client as create_s3_client, asset_url, presign
 from app.email import send_verification_email, create_verification_token
 from jose import JWTError, jwt
 
@@ -235,11 +236,11 @@ def upload_profile_picture(
     db: Session = Depends(get_db),
 ):
     """Get a presigned URL to upload a profile picture."""
-    import boto3
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    s3 = create_s3_client()
     s3_key = f"profile-pictures/{current_user.id}.jpg"
 
-    presigned_url = s3.generate_presigned_url(
+    presigned_url = presign(
+        s3,
         "put_object",
         Params={
             "Bucket": settings.S3_BUCKET_NAME,
@@ -250,7 +251,7 @@ def upload_profile_picture(
     )
 
     # Build the public CloudFront URL
-    picture_url = f"https://{settings.AWS_CLOUDFRONT_DOMAIN}/{s3_key}"
+    picture_url = asset_url(s3_key)
 
     # Save to user record
     # Delete old S3 object if key changed
@@ -274,8 +275,7 @@ def delete_profile_picture(
 ):
     """Remove the user's profile picture."""
     if current_user.profile_picture_s3_key:
-        import boto3
-        s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+        s3 = create_s3_client()
         try:
             s3.delete_object(Bucket=settings.S3_BUCKET_NAME, Key=current_user.profile_picture_s3_key)
         except Exception:

@@ -19,6 +19,8 @@ from app.workers.rut.plots import (
     create_neighbor_summary_figure,
 )
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
@@ -104,7 +106,7 @@ def generate_html_plot(results: Dict[str, Any], job_id: str) -> str:
     summary_fig.update_layout(autosize=True, width=None)
     summary_html = summary_fig.to_html(
         full_html=False,
-        include_plotlyjs='cdn',
+        include_plotlyjs=True if settings.INLINE_REPORT_ASSETS else "cdn",
         config={'responsive': True},
         default_width='100%',
     )

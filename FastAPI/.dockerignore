@@ -1,0 +1,13 @@
+**
+!Dockerfile.local
+!pyproject.toml
+!uv.lock
+!app/
+!app/**
+!manage_approved.py
+!local_init_storage.py
+**/__pycache__
+**/*.pyc
+**/*.pt
+**/*.pth
+**/logs

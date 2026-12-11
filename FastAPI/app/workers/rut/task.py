@@ -12,12 +12,11 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-import boto3
-
 from app.celery_app import celery_app
 from app.database import SessionLocal
 from app.models import RutAnalysisJob, TiffFile
 from app.config import settings
+from app.storage import s3_client as create_s3_client, presign
 
 from app.workers.rut.geo import extract_polygon_extent
 from app.workers.rut.detection import analyze_ruts_in_polygon
@@ -41,7 +40,7 @@ def _configure_logging():
 
 _configure_logging()
 
-s3_client = boto3.client('s3', region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 
 @celery_app.task(bind=True, name="app.workers.rut_worker.analyze_ruts_task")
@@ -121,7 +120,8 @@ def analyze_ruts_task(self, job_id: str):
         try:
             s3_client.upload_file(tmp_path, settings.S3_BUCKET_RAW, html_s3_key,
                                   ExtraArgs={'ContentType': 'text/html'})
-            html_url = s3_client.generate_presigned_url(
+            html_url = presign(
+                s3_client,
                 'get_object',
                 Params={'Bucket': settings.S3_BUCKET_RAW, 'Key': html_s3_key},
                 ExpiresIn=604800
@@ -173,7 +173,8 @@ def analyze_ruts_task(self, job_id: str):
             try:
                 s3_client.upload_file(tmp_gj_path, settings.S3_BUCKET_RAW, geojson_s3_key,
                                       ExtraArgs={'ContentType': 'application/geo+json'})
-                geojson_url = s3_client.generate_presigned_url(
+                geojson_url = presign(
+                    s3_client,
                     'get_object',
                     Params={'Bucket': settings.S3_BUCKET_RAW, 'Key': geojson_s3_key},
                     ExpiresIn=604800,

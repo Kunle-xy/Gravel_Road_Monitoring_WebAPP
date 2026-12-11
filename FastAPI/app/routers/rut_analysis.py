@@ -8,6 +8,7 @@ from app.models import User, RutAnalysisJob, TiffFile
 from app.schemas import RutAnalysisCreate, RutAnalysisResponse, RutAnalysisStatusResponse
 from app.auth import get_current_active_user
 from app.config import settings
+from app.storage import s3_client as create_s3_client
 from app.workers.rut_worker import analyze_ruts_task
 
 router = APIRouter(prefix="/rut", tags=["Rut Analysis"])
@@ -199,8 +200,8 @@ async def delete_rut_analysis(
         )
 
     # Delete S3 artifacts
-    import boto3, logging
-    s3 = boto3.client("s3", region_name=settings.AWS_REGION)
+    import logging
+    s3 = create_s3_client()
     for key in [job.html_plot_s3_key, job.features_geojson_s3_key]:
         if key:
             try:

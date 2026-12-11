@@ -1,5 +1,21 @@
 # GravelRoad Iowa administrator handoff
 
+## Run locally with Docker Compose
+
+Install Git and Docker with Compose v2. Clone the repository and start the app from its root.
+
+```bash
+git clone https://github.com/Kunle-xy/Gravel_Road_Monitoring_WebAPP.git
+cd Gravel_Road_Monitoring_WebAPP
+docker compose up --build -d --wait --scale analysis-worker=0
+```
+
+Open [http://localhost:3000](http://localhost:3000), register with any valid email address, and sign in. This starts the dashboard, uploads, and map tile generation. Compose stores accounts and files on your computer in named volumes. Ordinary `docker compose down` and rebuilds preserve those volumes.
+
+To enable analysis, obtain the two model weights from the project maintainer. Place them at `FastAPI/yolo26l.pt` and `FastAPI/app/workers/dust/best_model_final.pt`, then run `docker compose up -d --wait --scale analysis-worker=1`. See the [local Compose guide](local-compose.md) for model path overrides and troubleshooting.
+
+## Hosted deployment
+
 **Taking over the current server?** Start with the access checklist, then use the [deployment map](deployment.md) and [operations guide](operations.md) to verify the running system.
 
 **Setting up a new server?** Follow steps 1–9 in order. If you are moving production data, follow the [migration steps](#move-an-existing-installation) before starting the new API or workers.

@@ -15,6 +15,10 @@ from typing import Dict, Any
 
 from app.workers.corrugation.plots import create_profile_plot, create_summary_figure
 
+from plotly.offline import get_plotlyjs
+
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
@@ -70,7 +74,10 @@ def generate_html_report(results: Dict[str, Any], job_id: str) -> str:
     parts.append("<!DOCTYPE html>")
     parts.append("<html><head><meta charset='utf-8'>")
     parts.append("<title>Corrugation Severity Report</title>")
-    parts.append("<script src='https://cdn.plot.ly/plotly-2.27.0.min.js'></script>")
+    if settings.INLINE_REPORT_ASSETS:
+        parts.append(f"<script>{get_plotlyjs()}</script>")
+    else:
+        parts.append("<script src='https://cdn.plot.ly/plotly-2.27.0.min.js'></script>")
     parts.append("""<style>
         body { font-family: Arial, sans-serif; margin: 24px; background: #fafafa; color: #222; }
         h1, h2, h3 { color: #333; }

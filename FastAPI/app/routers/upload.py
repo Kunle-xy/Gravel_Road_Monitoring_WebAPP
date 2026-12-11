@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Form
 from sqlalchemy.orm import Session
-import boto3
 from botocore.exceptions import ClientError
 from datetime import datetime
 import uuid
@@ -23,6 +22,7 @@ from app.schemas import (
 )
 from app.auth import get_current_active_user
 from app.config import settings
+from app.storage import s3_client as create_s3_client, presign
 from app.cog_utils import convert_to_cog, is_cog as check_is_cog
 from app.workers.tile_worker import generate_tiles_task
 from rio_tiler.io import Reader
@@ -59,7 +59,7 @@ def _check_file_limit(db: Session, user_id, file_type: str, folder_id=None):
                 detail=f"This project already has a Hillshade/Orthophoto file. Delete the existing file before uploading a new one."
             )
 
-s3_client = boto3.client('s3', region_name=settings.AWS_REGION)
+s3_client = create_s3_client()
 
 def generate_s3_key(user_id: str, filename: str, file_type: str, bucket_type: str = "raw") -> str:
     """
@@ -266,7 +266,8 @@ async def upload_file(
             ExtraArgs={'ContentType': 'image/tiff'}
         )
 
-        s3_url = s3_client.generate_presigned_url(
+        s3_url = presign(
+            s3_client,
             'get_object',
             Params={'Bucket': settings.S3_BUCKET_RAW, 'Key': s3_key},
             ExpiresIn=604800
@@ -482,7 +483,8 @@ async def presign_upload(
     s3_key = generate_s3_key(str(current_user.id), body.filename, body.file_type)
 
     # Generate presigned PUT URL (1 hour expiry)
-    presigned_url = s3_client.generate_presigned_url(
+    presigned_url = presign(
+        s3_client,
         'put_object',
         Params={
             'Bucket': settings.S3_BUCKET_RAW,
@@ -572,7 +574,8 @@ async def complete_upload(
     db_file.s3_key = body.s3_key
 
     # Generate a presigned GET URL for the raw file
-    db_file.s3_url = s3_client.generate_presigned_url(
+    db_file.s3_url = presign(
+        s3_client,
         'get_object',
         Params={'Bucket': settings.S3_BUCKET_RAW, 'Key': body.s3_key},
         ExpiresIn=604800
@@ -701,7 +704,8 @@ async def multipart_presign_part(
     Generate a presigned URL for uploading a single part of a multipart upload.
     The browser calls this once per chunk (e.g., every 100MB).
     """
-    presigned_url = s3_client.generate_presigned_url(
+    presigned_url = presign(
+        s3_client,
         'upload_part',
         Params={
             'Bucket': settings.S3_BUCKET_RAW,
@@ -787,7 +791,8 @@ async def multipart_complete(
     db_file.upload_progress = 100
     db_file.upload_completed_at = datetime.utcnow()
     db_file.s3_key = body.s3_key
-    db_file.s3_url = s3_client.generate_presigned_url(
+    db_file.s3_url = presign(
+        s3_client,
         'get_object',
         Params={'Bucket': settings.S3_BUCKET_RAW, 'Key': body.s3_key},
         ExpiresIn=604800,
