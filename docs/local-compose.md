@@ -1,9 +1,11 @@
 # Run GravelRoad Iowa on localhost
 
-Run these commands from the repository root with Docker and Docker Compose v2.
+## Start without the model weights
+
+Run these commands from the repository root with Docker and Docker Compose v2. This starts the dashboard, uploads, and map tile generation with the analysis worker disabled.
 
 ```bash
-docker compose up --build -d --wait
+docker compose up --build -d --wait --scale analysis-worker=0
 docker compose ps -a
 ```
 
@@ -13,18 +15,31 @@ Open [http://localhost:3000](http://localhost:3000). The first build downloads c
 
 Register at [http://localhost:3000](http://localhost:3000) with any valid email address, then sign in with the same address and password. Local Compose activates the account immediately. The PostgreSQL volume keeps your account and password hash across rebuilds and container recreation.
 
-## Dust analysis weights
+## Start the full stack with analysis
 
-The CPU analysis worker mounts the existing model files read-only. Make sure the files exist and are readable by the container user before starting the stack. A fresh checkout needs copies of the weights from your existing installation.
+The shared analysis worker runs dust and road distress jobs. Download both weights before starting it. The container mounts the model files read-only.
 
-| Model | AWS S3 location template | Default path | Override |
+| Model | AWS S3 location | Local path from repository root | Override |
 | --- | --- | --- | --- |
 | YOLO detector | `s3://dust-models/yolo26l.pt` | `FastAPI/yolo26l.pt` | `LOCAL_YOLO_WEIGHTS` |
 | Dust classifier | `s3://dust-models/best_model_final.pt` | `FastAPI/app/workers/dust/best_model_final.pt` | `LOCAL_DUST_WEIGHTS` |
 
-The weights are in the private S3 bucket [`dust-models` in US East (Ohio)](https://us-east-2.console.aws.amazon.com/s3/buckets/dust-models?region=us-east-2&tab=objects). Ask the project maintainer for the object keys, read access, and expected SHA-256 checksums. See [Download and verify dust models](ADMIN_HANDOFF.md#5-install-dependencies-and-dust-models).
+Use AWS credentials with read access to the private [`dust-models` bucket in US East (Ohio)](https://us-east-2.console.aws.amazon.com/s3/buckets/dust-models?region=us-east-2&tab=objects). Ask the project maintainer for the expected SHA-256 checksums.
 
-Set the overrides as environment variables when the files live elsewhere. For example, `export LOCAL_DUST_WEIGHTS=/absolute/path/to/best_model_final.pt`.
+```bash
+aws s3 cp s3://dust-models/yolo26l.pt FastAPI/yolo26l.pt --region us-east-2
+aws s3 cp s3://dust-models/best_model_final.pt FastAPI/app/workers/dust/best_model_final.pt --region us-east-2
+sha256sum FastAPI/yolo26l.pt FastAPI/app/workers/dust/best_model_final.pt
+```
+
+After verifying both checksums, run the full startup command. It also enables analysis on a stack you already started with the worker disabled.
+
+```bash
+docker compose up --build -d --wait --scale analysis-worker=1
+docker compose ps -a
+```
+
+If you keep the weights elsewhere, set the override variables in the table before starting the worker.
 
 ## Data and lifecycle
 
@@ -35,10 +50,9 @@ Set the overrides as environment variables when the files live elsewhere. For ex
 ```bash
 docker compose logs -f api tile-worker analysis-worker
 docker compose down
-docker compose up -d --wait
 ```
 
-Ordinary `docker compose down` keeps the volumes. `docker compose down --volumes` deletes the local data. Keep the same Compose project name when restarting an existing installation.
+Ordinary `docker compose down` keeps the volumes. To restart, use the startup command for your setup above and keep the same Compose project name. `docker compose down --volumes` deletes the local data.
 
 The local database starts empty. Signing up or uploading here uses the local services. Temporary signed links have the application's existing expiration times, while the objects persist in the volume.
 
@@ -49,5 +63,5 @@ The dashboard uses OpenStreetMap and Esri basemaps by default. These tiles need 
 If Docker reports that it cannot find `docker-credential-desktop.exe`, use an empty client configuration for the public image pulls on the default Docker daemon.
 
 ```bash
-docker --config "$(mktemp -d)" compose up --build -d --wait
+docker --config "$(mktemp -d)" compose up --build -d --wait --scale analysis-worker=0
 ```
