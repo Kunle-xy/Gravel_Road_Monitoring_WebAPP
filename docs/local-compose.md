@@ -17,10 +17,12 @@ Register at [http://localhost:3000](http://localhost:3000) with any valid email 
 
 The CPU analysis worker mounts the existing model files read-only. Make sure the files exist and are readable by the container user before starting the stack. A fresh checkout needs copies of the weights from your existing installation.
 
-| Model | Default path | Override |
-| --- | --- | --- |
-| YOLO | `FastAPI/yolo26l.pt` | `LOCAL_YOLO_WEIGHTS` |
-| Dust classifier | `FastAPI/app/workers/dust/best_model_final.pt` | `LOCAL_DUST_WEIGHTS` |
+| Model | AWS S3 location template | Default path | Override |
+| --- | --- | --- | --- |
+| YOLO detector | `s3://MODEL_BUCKET/MODEL_FOLDER/DETECTOR_FILENAME` | `FastAPI/yolo26l.pt` | `LOCAL_YOLO_WEIGHTS` |
+| Dust classifier | `s3://MODEL_BUCKET/MODEL_FOLDER/CLASSIFIER_FILENAME` | `FastAPI/app/workers/dust/best_model_final.pt` | `LOCAL_DUST_WEIGHTS` |
+
+Ask the project maintainer for the exact S3 URLs, read access, and expected SHA-256 checksums. See [Download and verify dust models](ADMIN_HANDOFF.md#5-install-dependencies-and-dust-models).
 
 Set the overrides as environment variables when the files live elsewhere. For example, `export LOCAL_DUST_WEIGHTS=/absolute/path/to/best_model_final.pt`.
 

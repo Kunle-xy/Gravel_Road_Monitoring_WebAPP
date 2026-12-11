@@ -12,7 +12,14 @@ docker compose up --build -d --wait --scale analysis-worker=0
 
 Open [http://localhost:3000](http://localhost:3000), register with any valid email address, and sign in. This starts the dashboard, uploads, and map tile generation. Compose stores accounts and files on your computer in named volumes. Ordinary `docker compose down` and rebuilds preserve those volumes.
 
-To enable analysis, obtain the two model weights from the project maintainer. Place them at `FastAPI/yolo26l.pt` and `FastAPI/app/workers/dust/best_model_final.pt`, then run `docker compose up -d --wait --scale analysis-worker=1`. See the [local Compose guide](local-compose.md) for model path overrides and troubleshooting.
+To enable analysis, download the two model weights from the team's private S3 bucket. Ask the project maintainer for the exact S3 URLs, read access, and expected SHA-256 checksums.
+
+| Model | AWS S3 location template | Local path |
+| --- | --- | --- |
+| YOLO detector | `s3://MODEL_BUCKET/MODEL_FOLDER/DETECTOR_FILENAME` | `FastAPI/yolo26l.pt` |
+| Dust classifier | `s3://MODEL_BUCKET/MODEL_FOLDER/CLASSIFIER_FILENAME` | `FastAPI/app/workers/dust/best_model_final.pt` |
+
+After placing the files at those paths, run `docker compose up -d --wait --scale analysis-worker=1`. See the [local Compose guide](local-compose.md) for model path overrides and troubleshooting.
 
 ## Hosted deployment
 
