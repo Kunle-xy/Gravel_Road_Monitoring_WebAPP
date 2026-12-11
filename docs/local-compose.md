@@ -19,8 +19,8 @@ The CPU analysis worker mounts the existing model files read-only. Make sure the
 
 | Model | AWS S3 location template | Default path | Override |
 | --- | --- | --- | --- |
-| YOLO detector | `s3://dust-models/MODEL_FOLDER/DETECTOR_FILENAME` | `FastAPI/yolo26l.pt` | `LOCAL_YOLO_WEIGHTS` |
-| Dust classifier | `s3://dust-models/MODEL_FOLDER/CLASSIFIER_FILENAME` | `FastAPI/app/workers/dust/best_model_final.pt` | `LOCAL_DUST_WEIGHTS` |
+| YOLO detector | `s3://dust-models/yolo26l.pt` | `FastAPI/yolo26l.pt` | `LOCAL_YOLO_WEIGHTS` |
+| Dust classifier | `s3://dust-models/best_model_final.pt` | `FastAPI/app/workers/dust/best_model_final.pt` | `LOCAL_DUST_WEIGHTS` |
 
 The weights are in the private S3 bucket [`dust-models` in US East (Ohio)](https://us-east-2.console.aws.amazon.com/s3/buckets/dust-models?region=us-east-2&tab=objects). Ask the project maintainer for the object keys, read access, and expected SHA-256 checksums. See [Download and verify dust models](ADMIN_HANDOFF.md#5-install-dependencies-and-dust-models).
 
